@@ -21,12 +21,58 @@ jobs:
           java-version: '25'
           cache: gradle
 
+      - name: Find and prepare project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Prefer the complete source ZIP. The current repository may contain
+          # only the top-level files, without src/ and gradle/wrapper/.
+          SOURCE_ZIP=""
+          for candidate in \
+            "closest-esp-2.0.0-fixed.zip" \
+            "closest-esp-2.0.0.zip" \
+            "closest-esp.zip"; do
+            if [[ -f "$candidate" ]]; then
+              SOURCE_ZIP="$candidate"
+              break
+            fi
+          done
+
+          if [[ -n "$SOURCE_ZIP" ]]; then
+            mkdir -p "$RUNNER_TEMP/closest-esp-source"
+            unzip -oq "$SOURCE_ZIP" -d "$RUNNER_TEMP/closest-esp-source"
+            PROJECT_DIR="$(find "$RUNNER_TEMP/closest-esp-source" -type f -name gradlew -printf '%h\n' -quit)"
+          elif [[ -f "gradle/wrapper/gradle-wrapper.jar" && -d "src/main/java" ]]; then
+            PROJECT_DIR="$GITHUB_WORKSPACE"
+          else
+            echo "ERROR: Complete addon project not found." >&2
+            echo "Upload closest-esp-2.0.0-fixed.zip to the repository root, then rerun this workflow." >&2
+            echo "The repository currently has gradlew/build.gradle.kts but is missing the wrapper JAR and/or src folder." >&2
+            exit 1
+          fi
+
+          if [[ -z "$PROJECT_DIR" || ! -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar" || ! -d "$PROJECT_DIR/src/main/java" ]]; then
+            echo "ERROR: The ZIP does not contain a complete Gradle project (gradle-wrapper.jar or src/main/java is missing)." >&2
+            exit 1
+          fi
+
+          echo "Using project directory: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Build addon
-        run: bash ./gradlew --no-daemon build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon build
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          find build/libs -maxdepth 1 -type f -name '*.jar' -exec cp {} "$GITHUB_WORKSPACE/artifacts/" \;
 
       - name: Upload JAR
         uses: actions/upload-artifact@v7
         with:
           name: closest-esp-jar
-          path: build/libs/*.jar
+          path: artifacts/*.jar
           if-no-files-found: error
