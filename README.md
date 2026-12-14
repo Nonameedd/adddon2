@@ -1,11 +1,21 @@
 # Closest ESP 2.0
 
-Meteor Client addon for **Minecraft Java 26.3**. It searches blocks in already-loaded chunks, groups adjacent blocks into veins, and renders the nearest selected veins.
+Meteor Client addon for Minecraft Java 26.3. It searches blocks in already-loaded chunks, groups adjacent blocks into veins, and renders the nearest selected veins.
+
+## Build on GitHub (no local Java/Gradle installation needed)
+
+1. Upload this entire ZIP file (`closest-esp-2.0.0-fixed.zip`) to the **root** of your GitHub repository. Do not extract it in the browser.
+2. Replace the repository file `.github/workflows/build.yml` with the `build.yml` included in this project (`closest-esp/.github/workflows/build.yml`).
+3. Open the repository's **Actions** tab and run **Build Closest ESP** (or wait for the push-triggered run).
+4. Open the successful run and download the `closest-esp-jar` artifact.
+5. Extract the artifact and put `closest-esp-2.0.0.jar` into the Minecraft `mods` folder alongside Meteor Client.
+
+The workflow unpacks the source ZIP itself and builds from the directory containing `gradlew`, `gradle/wrapper/gradle-wrapper.jar`, and `src/`. This avoids the missing-wrapper error caused by uploading only the top-level project files.
 
 ## Features
 
 - Select multiple block types at the same time.
-- Show a configurable number of closest **veins per block type** (default: 1 each).
+- Show a configurable number of closest veins per block type (default: 1 each).
 - Set a global maximum number of displayed veins.
 - Group same-type blocks touching by face, edge, or corner. Increase `vein-link-distance` to merge blocks with a small gap.
 - Show every block in each vein, or only its nearest representative block.
@@ -19,22 +29,9 @@ Meteor Client addon for **Minecraft Java 26.3**. It searches blocks in already-l
 
 ## Vein grouping logic
 
-Each selected block type is grouped independently. A breadth-first search forms connected components: with the default link distance of `1`, blocks touching by a face, edge, or corner are one vein. The closest block in each component is used as the tracer/label anchor, while the component size is shown in the label. This means `veins-per-block-type = 1` means one nearest *vein* of each selected type, not one individual ore block.
+Each selected block type is grouped independently. A breadth-first search forms connected components: with the default link distance of `1`, blocks touching by a face, edge, or corner are one vein. The closest block in each component is used as the tracer/label anchor, while the component size is shown in the label. This means `veins-per-block-type = 1` means one nearest vein of each selected type, not one individual ore block.
 
 `vein-link-distance = 2` or `3` deliberately merges blocks with a larger gap. This can combine nearby but naturally separate deposits, so `1` is the recommended default.
-
-## Install the addon
-
-1. Make sure the game is **Minecraft Java 26.3**, with Fabric Loader and the matching Meteor Client build installed.
-2. Download or extract this project ZIP on your computer.
-3. Create an empty repository on GitHub.
-4. Open the extracted `closest-esp` folder and upload **the contents of that folder** to the repository root. Make sure the `.github/workflows/build.yml` file is included. Commit the files.
-5. Open the repository's **Actions** tab. The `Build Closest ESP` workflow will compile the addon.
-6. Open the successful workflow run and download the `closest-esp-jar` artifact.
-7. Extract the downloaded artifact and put the `closest-esp-2.0.0.jar` file into the Minecraft `mods` folder alongside Meteor Client.
-8. Launch Minecraft. In Meteor's Render category, enable `closest-block-esp` and configure its settings.
-
-If the Actions run fails, open the failed run, expand the failed step, and share the complete error log. The JAR has not been compiled locally in the environment where this project was prepared, so the first GitHub build is the compile verification step.
 
 ## Recommended starting settings
 
@@ -52,3 +49,11 @@ If the Actions run fails, open the failed run, expand the failed step, and share
 ## Search limitations
 
 The addon only searches chunks already loaded by the Minecraft client. It does not force-load chunks, query the server for hidden/unloaded blocks, or bypass server-side protections. Scan cost depends on the loaded area and selected block types; increase `scan-interval` or reduce `maximum-range` if you notice performance impact.
+
+## Compatibility
+
+- Minecraft Java: 26.3
+- Java toolchain: 25
+- Fabric Loader and matching Meteor Client build required
+
+The addon has not been compiled locally in the environment where this project was prepared. The GitHub Actions run is the compile-verification step.
